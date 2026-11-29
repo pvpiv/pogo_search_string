@@ -1,5 +1,4 @@
 # utils.py
-import streamlit_analytics2
 import streamlit as st
 import pandas as pd
 import json
@@ -9,6 +8,7 @@ from datetime import date, datetime
 import requests
 import pytz
 from streamlit_toggle import toggle
+from firestore_event_store import FirestoreEventStore
 
 # Load translations
 TRANSLATIONS_DF = pd.read_csv('translation.csv')
@@ -80,31 +80,30 @@ class MyList(list):
     def last_index(self):
         return len(self) - 1
 
-def load_from_firestore(counts, collection_name):
-    key_dict = json.loads(st.secrets["textkey"])
-    creds = service_account.Credentials.from_service_account_info(key_dict)
-    db = firestore.Client(credentials=creds, project="pvpogo")
-    col = db.collection(collection_name)
-    firestore_counts = col.document(st.secrets["fb_col"]).get().to_dict()
-    if firestore_counts is not None:
-        for key in firestore_counts:
-            if key in counts:
-                counts[key] = firestore_counts[key]
-                
+@st.cache_resource
+def _event_store():
+    return FirestoreEventStore(st.secrets["textkey"], "pvpogo", f"{st.secrets['fb_col']}_events")
+
+
+def analytics_firestore_kwargs():
+    """Args for streamlit_analytics2 start/stop (same collection/doc as legacy manual saves)."""
+    fb_col = st.secrets["fb_col"]
+    return {
+        "streamlit_secrets_firestore_key": "textkey",
+        "firestore_project_name": "pvpogo",
+        "firestore_collection_name": fb_col,
+        "firestore_document_name": fb_col,
+        "store": _event_store(),
+    }
+
+
 def swap_columns(df, col1, col2):
     col_list = list(df.columns)
     x, y = col_list.index(col1), col_list.index(col2)
     col_list[y], col_list[x] = col_list[x], col_list[y]
     df = df[col_list]
     return df
-    
-def save_to_firestore(counts, collection_name):
-    key_dict = json.loads(st.secrets["textkey"])
-    creds = service_account.Credentials.from_service_account_info(key_dict)
-    db = firestore.Client(credentials=creds, project="pvpogo")
-    col = db.collection(collection_name)
-    col.document(st.secrets["fb_col"]).set(counts)
-    
+
 def bump_visit():
     """One visit per browser session. Stored in Firestore doc 'visits', not pageviews."""
     if st.session_state.get("_visit_counted"):
