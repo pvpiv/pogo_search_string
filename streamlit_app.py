@@ -13,8 +13,7 @@ st.set_page_config(layout = "wide")
 # Import utility functions and session state manager
 from utils import (
     MyList,
-    load_from_firestore,
-    save_to_firestore,
+    analytics_firestore_kwargs,
     format_data,
     filter_ids,
     bump_visit,
@@ -207,8 +206,7 @@ with cols[1]:
             if pokemon_choice != "Select a Pokemon" and pokemon_choice != "Select a Shadow Pokemon":
                 if st.session_state['get_dat'] and pokemon_choice:
                     if st.session_state['last_sel'] != pokemon_choice or st.session_state['last_sel'] is None:
-                        load_from_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-                        streamlit_analytics2.start_tracking()
+                        streamlit_analytics2.start_tracking(**analytics_firestore_kwargs())
         
                     st.session_state['last_sel'] = pokemon_choice
                     pokemon_family = df[df['Pokemon'] == pokemon_choice]['Family'].iloc[0]
@@ -228,22 +226,28 @@ with cols[1]:
                         #st.markdown(swap_columns(df_display)
                         st.markdown(df_display.style.hide(axis="index").to_html(escape=False), unsafe_allow_html=True)
                         try:
-                            save_to_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-                            streamlit_analytics2.stop_tracking(unsafe_password=st.secrets['pass'])
+                            streamlit_analytics2.stop_tracking(
+                                unsafe_password=st.secrets["pass"],
+                                **analytics_firestore_kwargs(),
+                            )
                         except:
                             pass
                     else:
                         st.session_state['get_dat'] = False
             else:
                 try:
-                    save_to_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-                    streamlit_analytics2.stop_tracking(unsafe_password=st.secrets['pass'])
+                    streamlit_analytics2.stop_tracking(
+                        unsafe_password=st.secrets["pass"],
+                        **analytics_firestore_kwargs(),
+                    )
                 except:
                     pass
         else:
             try:
-                save_to_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-                streamlit_analytics2.stop_tracking(unsafe_password=st.secrets['pass'])
+                streamlit_analytics2.stop_tracking(
+                    unsafe_password=st.secrets["pass"],
+                    **analytics_firestore_kwargs(),
+                )
             except:
                 pass
         st.divider()
@@ -572,8 +576,7 @@ with cols[1]:
                 st.button(lab_ult,on_click = ultra_but)
         
         try:
-            load_from_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-            streamlit_analytics2.start_tracking()
+            streamlit_analytics2.start_tracking(**analytics_firestore_kwargs())
         
         
             topstrin = str(st.session_state.top_num)
@@ -607,11 +610,11 @@ with cols[1]:
             # Do something with the inputted text here
                     st.write(f"Submitted: {prompt}")
             #st.text_input()
-            save_to_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-            streamlit_analytics2.stop_tracking(unsafe_password=st.secrets['pass'])
+            streamlit_analytics2.stop_tracking(
+                unsafe_password=st.secrets["pass"],
+                **analytics_firestore_kwargs(),
+            )
     
-           # load_from_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-           # streamlit_analytics2.start_tracking()
             if st.session_state['little_clicked']:
                 st.text_input(
                     label=today.strftime("%m/%d/%y"),
@@ -644,8 +647,6 @@ with cols[1]:
                     disabled=True,
                     key="master_text"
                 )
-           # save_to_firestore(streamlit_analytics2.data, st.secrets["fb_col"])
-          #  streamlit_analytics2.stop_tracking(unsafe_password=st.secrets['pass'])
     
         # Get the last updated date
 
